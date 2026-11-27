@@ -8,8 +8,9 @@
         com.googlecode.java-diff-utils/diffutils {:mvn/version "1.3.0"}
         medley/medley {:mvn/version "1.4.0"}
         anonimitoraf/clj-flx {:mvn/version "1.2.0"}
-        clj-kondo/clj-kondo {:mvn/version "2026.10.27-20261126.141949-8"
-                             #_#_:local/root "../../clj-kondo"
+        clj-kondo/clj-kondo {;; WhimsicalCode/clj-kondo's whimsical branch: parallel analysis of files passed one by one
+                             :git/url "https://github.com/WhimsicalCode/clj-kondo"
+                             :git/sha "08f3d9627ceb2287e0fcaf551863a7fa47c906e8"
                              :exclude [com.cognitect/transit-clj
                                        babashka/fs]}
         com.fabiodomingues/clj-depend {:mvn/version "0.11.1"}

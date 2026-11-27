@@ -371,6 +371,10 @@
 
             (publish-task-progress producer (:copying-kondo slow-tasks) progress-token)
             (copy-configs-from-classpath! classpath settings db*)
+            ;; Copying configs adds .clj-kondo/imports, which clj-kondo's config
+            ;; includes, so hash it again: otherwise the next startup sees a
+            ;; different hash and re-analyzes everything.
+            (swap! db* assoc :kondo-config-hash (lsp.kondo/config-hash (str root-path)))
             (when (contains? #{:project-and-full-dependencies
                                :project-and-shallow-analysis} (:project-analysis-type @db*))
               (publish-task-progress producer (:analyzing-deps slow-tasks) progress-token)
