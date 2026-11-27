@@ -1,0 +1,87 @@
+name: Whimsical release
+
+# Builds the native clojure-lsp binaries of this fork (the whimsical branch)
+# and publishes them as a GitHub release of the pushed tag, e.g.
+#   git tag whimsical-1 && git push origin whimsical-1
+# The Whimsical monorepo's script/clojure-lsp downloads them by tag. Tags
+# don't start with "2", so upstream's release.yml doesn't run for them.
+
+on:
+  push:
+    tags:
+      - 'whimsical-*'
+
+permissions:
+  contents: write
+
+jobs:
+  native:
+    name: ${{ matrix.artifact }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-22.04
+            artifact: clojure-lsp-native-static-linux-amd64
+            static: 'true'
+          - os: macos-15
+            artifact: clojure-lsp-native-macos-aarch64
+            static: 'false'
+          - os: macos-15-intel
+            artifact: clojure-lsp-native-macos-amd64
+            static: 'false'
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Clojure
+        uses: DeLaGuardo/setup-clojure@master
+        with:
+          cli: '1.12.0.1495'
+          bb: '0.9.161'
+
+      - uses: graalvm/setup-graalvm@v1
+        with:
+          java-version: '21'
+          distribution: 'graalvm'
+          native-image-musl: 'true'
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Build native image
+        env:
+          CLOJURE_LSP_XMX: "-J-Xmx6g"
+          CLOJURE_LSP_STATIC: ${{ matrix.static }}
+          CLOJURE_LSP_MUSL: ${{ matrix.static }}
+        run: bb native-cli
+
+      - name: Smoke test
+        run: ./clojure-lsp --version
+
+      - name: Zip binary
+        run: |
+          zip ${{ matrix.artifact }}.zip clojure-lsp
+          shasum -a 256 ${{ matrix.artifact }}.zip | awk '{print $1}' > ${{ matrix.artifact }}.zip.sha256
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.artifact }}
+          path: ${{ matrix.artifact }}.zip*
+
+  release:
+    needs: native
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: dist
+          merge-multiple: true
+
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" dist/* \
+            --repo "$GITHUB_REPOSITORY" \
+            --target "$GITHUB_SHA" \
+            --title "$GITHUB_REF_NAME" \
+            --notes "clojure-lsp built from the whimsical branch at $GITHUB_SHA."
