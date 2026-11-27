@@ -25,6 +25,9 @@ jobs:
           - os: ubuntu-22.04
             artifact: clojure-lsp-native-static-linux-amd64
             static: 'true'
+          - os: ubuntu-24.04-arm
+            artifact: clojure-lsp-native-linux-aarch64
+            static: 'false'
           - os: macos-15
             artifact: clojure-lsp-native-macos-aarch64
             static: 'false'
